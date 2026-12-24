@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          mkdir -p proje
+          unzip -q "Hello-World (3).zip" -d proje
+          if [ ! -f proje/pubspec.yaml ]; then
+            SUBDIR=$(find proje -maxdepth 2 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
+            cp -r "$SUBDIR"/* proje/
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Build APK
+        working-directory: ./proje
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ehliyet-ve-MYK-Sinav-APK
+          path: proje/build/app/outputs/flutter-apk/app-release.apk
