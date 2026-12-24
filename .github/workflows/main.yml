@@ -17,6 +17,7 @@ jobs:
             SUBDIR=$(find proje -maxdepth 2 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
             cp -r "$SUBDIR"/* proje/
           fi
+          sed -i 's/google_mobile_ads: .*/google_mobile_ads: ^7.0.0/' proje/pubspec.yaml
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -29,7 +30,6 @@ jobs:
         run: |
           flutter pub get
           flutter build apk --release --android-skip-build-dependency-validation
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
