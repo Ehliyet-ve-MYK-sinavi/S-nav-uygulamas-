@@ -1,0 +1,43 @@
+name: Build Clean APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and Rebuild Clean Android
+        run: |
+          mkdir -p eski
+          unzip -q "Hello-World (3).zip" -d eski
+          if [ ! -f eski/pubspec.yaml ]; then
+            SUBDIR=$(find eski -maxdepth 2 -name "pubspec.yaml" -exec dirname {} \; | head -n 1)
+            cp -r "$SUBDIR"/* eski/
+          fi
+          mkdir -p temiz
+          cp -r eski/lib temiz/
+          cp eski/pubspec.yaml temiz/
+          sed -i 's/google_mobile_ads: .*/google_mobile_ads: ^7.0.0/' temiz/pubspec.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Generate Fresh Android and Build
+        working-directory: ./temiz
+        run: |
+          flutter create --platforms=android --org=com.sinav.ehliyetmyk .
+          sed -i 's/android:label="[^"]*"/android:label="Ehliyet ve MYK Sınav"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<\/application>/    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1882044130246717~4713777069"\/>\n    <\/application>/' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+          flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ehliyet-ve-MYK-Temiz-APK
+          path: temiz/build/app/outputs/flutter-apk/app-release.apk
